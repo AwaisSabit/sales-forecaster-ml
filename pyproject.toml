@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "saleforecast"
+version = "1.0.0"
+description = "Forecast next week's sales for a small fast-food shop from its own daily sales history."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+    {name = "Awais Sabit"},
+]
+dependencies = [
+    "pandas==2.2.3",
+    "numpy==1.26.4",
+    "scikit-learn==1.5.2",
+    "joblib==1.4.2",
+]
+
+[project.scripts]
+saleforecast = "saleforecast.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
