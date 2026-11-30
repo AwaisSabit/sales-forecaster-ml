@@ -7,6 +7,7 @@ import argparse
 
 from .backtest import BACKTEST_KINDS, render_backtest, walk_forward_backtest
 from .data import DATA_PATH, load_sales, time_split, validate_sales
+from .demo import build_demo_forecast, render_demo
 from .evaluate import evaluate_bundle, render_evaluation, summarise
 from .model import MODEL_KINDS, MODEL_PATH, load_bundle, save_bundle, train_all_categories
 from .predict import forecast_with_intervals, render_forecast_table
@@ -56,6 +57,19 @@ def cmd_evaluate(args) -> int:
     results = evaluate_bundle(bundle, train, test)
     summary = summarise(results)
     print(render_evaluation(summary, args.model, args.test_days))
+    return 0
+
+
+def cmd_demo(args) -> int:
+    df = _load_data(args.data)
+    bundle = None
+    try:
+        bundle = load_bundle(args.model)
+    except FileNotFoundError:
+        print("No saved model found — training a quick linear model "
+              "for the demo.")
+    forecast, model_name = build_demo_forecast(df, bundle)
+    print(render_demo(forecast, model_name))
     return 0
 
 
@@ -118,6 +132,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_evaluate.add_argument("--data", default=str(DATA_PATH),
                             help="Sales CSV to evaluate on.")
     p_evaluate.set_defaults(func=cmd_evaluate)
+
+    p_demo = sub.add_parser(
+        "demo", help="Show a small demo forecast as a readable table.")
+    p_demo.add_argument("--model", default=MODEL_PATH,
+                        help="Saved model to use (trains a quick linear "
+                             "model if it is missing).")
+    p_demo.add_argument("--data", default=str(DATA_PATH),
+                        help="Sales CSV to demo on.")
+    p_demo.set_defaults(func=cmd_demo)
     return parser
 
 
