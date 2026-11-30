@@ -17,7 +17,11 @@ from .data import CATEGORIES, DATA_PATH, load_sales, time_split, validate_sales
 from .demo import build_demo_forecast, render_demo
 from .evaluate import evaluate_bundle, render_evaluation, summarise
 from .model import MODEL_KINDS, MODEL_PATH, load_bundle, save_bundle, train_all_categories
-from .predict import forecast_with_intervals, render_forecast_table
+from .predict import (
+    forecast_with_intervals,
+    promotion_uplift,
+    render_forecast_table,
+)
 
 
 def _load_data(path):
@@ -40,12 +44,19 @@ def cmd_predict(args) -> int:
     bundle = _load_bundle(args.model)
     if bundle is None:
         return 2
-    forecast = forecast_with_intervals(bundle, days=args.days, totals=True)
+    forecast = forecast_with_intervals(
+        bundle, days=args.days, totals=True, promotion=args.promotion)
     print(f"Next {args.days} days — {bundle['kind']} forecaster, "
           f"trained up to {bundle['last_date'].date()}.")
     print(render_forecast_table(forecast))
     total = forecast[forecast["category"] != "total"]["units"].sum()
     print(f"Expected total: {total:.0f} units over {args.days} days.")
+    if args.promotion:
+        plain = forecast_with_intervals(bundle, days=args.days, totals=True)
+        uplift = promotion_uplift(plain, forecast)
+        print(f"A promotion week would add about {uplift['units']:.0f} "
+              f"units ({uplift['percent']:.1f}%) — a modelled uplift, "
+              "not a guarantee.")
     return 0
 
 
@@ -75,8 +86,15 @@ def cmd_demo(args) -> int:
     except FileNotFoundError:
         print("No saved model found — training a quick linear model "
               "for the demo.")
-    forecast, model_name = build_demo_forecast(df, bundle)
+    forecast, model_name = build_demo_forecast(
+        df, bundle, promotion=args.promotion)
     print(render_demo(forecast, model_name))
+    if args.promotion:
+        plain, _ = build_demo_forecast(df, bundle)
+        uplift = promotion_uplift(plain, forecast)
+        print(f"A promotion week would add about {uplift['units']:.0f} "
+              f"units ({uplift['percent']:.1f}%) — a modelled uplift, "
+              "not a guarantee.")
     return 0
 
 
@@ -96,11 +114,18 @@ def cmd_batch(args) -> int:
         return 2
     category = None if args.category == "all" else args.category
     forecast = batch_forecast(
-        bundle, days=args.days, category=category)
+        bundle, days=args.days, category=category,
+        promotion=args.promotion)
     csv_path, json_path = write_batch_outputs(forecast, args.output_dir)
     label = category or "all categories"
     print(f"Forecast for {label}, next {args.days} days: "
           f"{len(forecast)} rows.")
+    if args.promotion:
+        plain = batch_forecast(bundle, days=args.days, category=category)
+        uplift = promotion_uplift(plain, forecast)
+        print(f"A promotion week would add about {uplift['units']:.0f} "
+              f"units ({uplift['percent']:.1f}%) — a modelled uplift, "
+              "not a guarantee.")
     print(f"CSV written to {csv_path}.")
     print(f"JSON written to {json_path}.")
     return 0
@@ -140,6 +165,9 @@ def build_parser() -> argparse.ArgumentParser:
                            help="Trained model to forecast from.")
     p_predict.add_argument("--days", type=int, default=7,
                            help="How many days ahead to forecast (default: 7).")
+    p_predict.add_argument("--promotion", action="store_true",
+                           help="Forecast as if every day were a promotion day, "
+                                "and show the modelled uplift.")
     p_predict.set_defaults(func=cmd_predict)
 
     p_backtest = sub.add_parser(
@@ -173,6 +201,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "model if it is missing).")
     p_demo.add_argument("--data", default=str(DATA_PATH),
                         help="Sales CSV to demo on.")
+    p_demo.add_argument("--promotion", action="store_true",
+                        help="Demo a promotion week, and show the modelled uplift.")
     p_demo.set_defaults(func=cmd_demo)
 
     p_compare = sub.add_parser(
@@ -194,6 +224,9 @@ def build_parser() -> argparse.ArgumentParser:
                          help="One category, or all of them (default: all).")
     p_batch.add_argument("--days", type=int, default=7,
                          help="How many days ahead to forecast (default: 7).")
+    p_batch.add_argument("--promotion", action="store_true",
+                         help="Forecast as if every day were a promotion day, "
+                              "and show the modelled uplift.")
     p_batch.add_argument("--output-dir", default=str(DEFAULT_OUT_DIR),
                          help="Folder for forecast.csv and forecast.json.")
     p_batch.set_defaults(func=cmd_batch)

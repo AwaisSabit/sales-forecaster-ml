@@ -42,6 +42,10 @@ held-out weeks.
 
 - The sales history is hand-written and synthetic (about two years of daily
   sales), generated for this project — it is not real shop data.
+- The `--promotion` flag shows a modelled uplift: the model learned how
+  much promotions lifted sales in the past and applies that pattern to
+  next week. It is an estimate, not a guarantee — a real promotion also
+  depends on the offer itself, the weather and the day.
 - Only weekly seasonality and promotions are modelled. Real life has
   weather, competitor openings, price changes and holidays this model
   knows nothing about.

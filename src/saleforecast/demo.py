@@ -12,7 +12,8 @@ from .model import train_all_categories
 from .predict import forecast_with_intervals, render_forecast_table
 
 
-def build_demo_forecast(df: pd.DataFrame, bundle=None, days: int = 7):
+def build_demo_forecast(df: pd.DataFrame, bundle=None, days: int = 7,
+                        promotion: bool = False):
     """Forecast the next ``days`` days for the demo.
 
     Returns (forecast, model_name): the forecast frame and the name of
@@ -21,7 +22,8 @@ def build_demo_forecast(df: pd.DataFrame, bundle=None, days: int = 7):
     """
     if bundle is None:
         bundle = train_all_categories(df, "linear")
-    forecast = forecast_with_intervals(bundle, days=days, totals=True)
+    forecast = forecast_with_intervals(
+        bundle, days=days, totals=True, promotion=promotion)
     return forecast, bundle["kind"]
 
 

@@ -11,6 +11,22 @@ from .intervals import add_intervals
 from .model import forecast_all_categories
 
 
+def promotion_uplift(plain: pd.DataFrame, promo: pd.DataFrame) -> dict:
+    """How much a promotion week adds over a plain forecast.
+
+    Both frames cover the same days and categories. "total" rows are
+    ignored so the uplift is not counted twice. Returns the added
+    units and the percentage rise.
+    """
+    plain_total = plain[plain["category"] != "total"]["units"].sum()
+    promo_total = promo[promo["category"] != "total"]["units"].sum()
+    added = float(promo_total - plain_total)
+    return {
+        "units": added,
+        "percent": float(added / plain_total * 100) if plain_total else 0.0,
+    }
+
+
 def add_daily_totals(forecast: pd.DataFrame) -> pd.DataFrame:
     """Append one "total" row per day: the sum across categories.
 
