@@ -21,14 +21,19 @@ def build_demo_forecast(df: pd.DataFrame, bundle=None, days: int = 7):
     """
     if bundle is None:
         bundle = train_all_categories(df, "linear")
-    forecast = forecast_with_intervals(bundle, days=days)
+    forecast = forecast_with_intervals(bundle, days=days, totals=True)
     return forecast, bundle["kind"]
 
 
 def demo_highlights(forecast: pd.DataFrame) -> dict:
-    """Busiest day and top category of a forecast frame."""
-    daily = forecast.groupby("date")["units"].sum()
-    by_category = forecast.groupby("category")["units"].sum()
+    """Busiest day and top category of a forecast frame.
+
+    "total" rows are ignored — they are sums of the category rows,
+    not sales of their own.
+    """
+    categories = forecast[forecast["category"] != "total"]
+    daily = categories.groupby("date")["units"].sum()
+    by_category = categories.groupby("category")["units"].sum()
     return {
         "busiest_day": daily.idxmax(),
         "busiest_day_units": float(daily.max()),

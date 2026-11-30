@@ -21,11 +21,14 @@ def batch_forecast(bundle: dict, days: int = 7, category: str | None = None,
     """Forecast ``days`` ahead for one category, or all of them.
 
     ``category`` is one of the six categories, or None for all.
-    Returns rows of date, category, units, low, high.
+    Returns rows of date, category, units, low, high. Forecasting all
+    categories also appends one "total" row per day.
     """
     if category is not None and category not in CATEGORIES:
         raise ValueError(f"Unknown category: {category}")
-    forecast = forecast_with_intervals(bundle, days=days, promotion=promotion)
+    forecast = forecast_with_intervals(
+        bundle, days=days, promotion=promotion,
+        totals=category is None)
     if category is not None:
         forecast = forecast[forecast["category"] == category]
     return forecast.reset_index(drop=True)

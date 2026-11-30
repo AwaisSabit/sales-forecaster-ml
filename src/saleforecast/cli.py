@@ -40,11 +40,11 @@ def cmd_predict(args) -> int:
     bundle = _load_bundle(args.model)
     if bundle is None:
         return 2
-    forecast = forecast_with_intervals(bundle, days=args.days)
+    forecast = forecast_with_intervals(bundle, days=args.days, totals=True)
     print(f"Next {args.days} days — {bundle['kind']} forecaster, "
           f"trained up to {bundle['last_date'].date()}.")
     print(render_forecast_table(forecast))
-    total = forecast["units"].sum()
+    total = forecast[forecast["category"] != "total"]["units"].sum()
     print(f"Expected total: {total:.0f} units over {args.days} days.")
     return 0
 

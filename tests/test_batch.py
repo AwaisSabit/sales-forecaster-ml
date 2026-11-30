@@ -23,8 +23,9 @@ def bundle(tmp_path_factory):
 def test_batch_all_categories(bundle):
     bundle, _ = bundle
     forecast = batch_forecast(bundle, days=7)
-    assert len(forecast) == 7 * 6
-    assert set(forecast["category"]) == set(CATEGORIES)
+    # 6 categories + 1 total row per day.
+    assert len(forecast) == 7 * 7
+    assert set(forecast["category"]) == set(CATEGORIES) | {"total"}
 
 
 def test_batch_one_category(bundle):
@@ -47,9 +48,10 @@ def test_write_batch_outputs_round_trip(bundle, tmp_path):
     assert csv_path.exists()
     assert json_path.exists()
     reloaded = pd.read_csv(csv_path)
-    assert len(reloaded) == 3 * 6
+    # 3 days x (6 categories + 1 total row).
+    assert len(reloaded) == 3 * 7
     records = json.loads(json_path.read_text(encoding="utf-8"))
-    assert len(records) == 3 * 6
+    assert len(records) == 3 * 7
     assert records[0]["date"] == "2026-11-30"
 
 

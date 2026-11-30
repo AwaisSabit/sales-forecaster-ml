@@ -19,8 +19,10 @@ def forecast():
 def test_demo_forecast_covers_a_week(forecast):
     forecast, model_name = forecast
     assert model_name == "linear"
-    assert len(forecast) == 7 * 6
+    # 7 days x (6 categories + 1 total row).
+    assert len(forecast) == 7 * 7
     assert forecast["date"].nunique() == 7
+    assert "total" in set(forecast["category"])
 
 
 def test_demo_highlights_are_consistent(forecast):
