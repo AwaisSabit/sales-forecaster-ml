@@ -5,6 +5,7 @@ Commands: train, predict, evaluate, backtest, demo, compare, batch.
 
 import argparse
 
+from .backtest import BACKTEST_KINDS, render_backtest, walk_forward_backtest
 from .data import DATA_PATH, load_sales, validate_sales
 from .model import MODEL_KINDS, MODEL_PATH, load_bundle, save_bundle, train_all_categories
 from .predict import forecast_with_intervals, render_forecast_table
@@ -36,6 +37,14 @@ def cmd_predict(args) -> int:
     print(render_forecast_table(forecast))
     total = forecast["units"].sum()
     print(f"Expected total: {total:.0f} units over {args.days} days.")
+    return 0
+
+
+def cmd_backtest(args) -> int:
+    df = _load_data(args.data)
+    weekly, overall = walk_forward_backtest(
+        df, args.model, weeks=args.weeks)
+    print(render_backtest(weekly, overall, args.model, args.weeks))
     return 0
 
 
@@ -74,6 +83,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_predict.add_argument("--days", type=int, default=7,
                            help="How many days ahead to forecast (default: 7).")
     p_predict.set_defaults(func=cmd_predict)
+
+    p_backtest = sub.add_parser(
+        "backtest", help="Walk-forward backtest over the last 12 weeks.")
+    p_backtest.add_argument("--model", choices=BACKTEST_KINDS,
+                            default="gradient_boosting",
+                            help="Which forecaster to backtest "
+                                 "(default: gradient_boosting).")
+    p_backtest.add_argument("--weeks", type=int, default=12,
+                            help="How many recent weeks to replay (default: 12).")
+    p_backtest.add_argument("--data", default=str(DATA_PATH),
+                            help="Sales CSV to backtest on.")
+    p_backtest.set_defaults(func=cmd_backtest)
     return parser
 
 

@@ -12,6 +12,11 @@ import pandas as pd
 from .evaluate import evaluate_baseline, evaluate_bundle, summarise
 from .model import train_all_categories
 
+BACKTEST_KINDS = [
+    "linear", "random_forest", "gradient_boosting",
+    "naive", "seasonal_naive",
+]
+
 
 def walk_forward_backtest(df: pd.DataFrame, kind: str, weeks: int = 12,
                           horizon: int = 7):
