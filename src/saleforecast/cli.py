@@ -6,6 +6,12 @@ Commands: train, predict, evaluate, backtest, demo, compare, batch.
 import argparse
 
 from .backtest import BACKTEST_KINDS, render_backtest, walk_forward_backtest
+from .compare import (
+    REPORT_PATH,
+    compare_all,
+    render_comparison,
+    write_comparison_report,
+)
 from .data import DATA_PATH, load_sales, time_split, validate_sales
 from .demo import build_demo_forecast, render_demo
 from .evaluate import evaluate_bundle, render_evaluation, summarise
@@ -70,6 +76,16 @@ def cmd_demo(args) -> int:
               "for the demo.")
     forecast, model_name = build_demo_forecast(df, bundle)
     print(render_demo(forecast, model_name))
+    return 0
+
+
+def cmd_compare(args) -> int:
+    df = _load_data(args.data)
+    train, test = time_split(df, test_days=args.test_days)
+    results = compare_all(train, test)
+    print(render_comparison(results, args.test_days))
+    path = write_comparison_report(results, args.test_days, path=args.report)
+    print(f"Report written to {path}.")
     return 0
 
 
@@ -141,6 +157,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_demo.add_argument("--data", default=str(DATA_PATH),
                         help="Sales CSV to demo on.")
     p_demo.set_defaults(func=cmd_demo)
+
+    p_compare = sub.add_parser(
+        "compare", help="Compare all five forecasters on the same weeks.")
+    p_compare.add_argument("--test-days", type=int, default=56,
+                           help="Held-out days to compare on (default: 56).")
+    p_compare.add_argument("--data", default=str(DATA_PATH),
+                           help="Sales CSV to compare on.")
+    p_compare.add_argument("--report", default=str(REPORT_PATH),
+                           help="Where to write the comparison report.")
+    p_compare.set_defaults(func=cmd_compare)
     return parser
 
 
