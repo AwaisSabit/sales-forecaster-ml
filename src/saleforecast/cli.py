@@ -6,13 +6,14 @@ Commands: train, predict, evaluate, backtest, demo, compare, batch.
 import argparse
 
 from .backtest import BACKTEST_KINDS, render_backtest, walk_forward_backtest
+from .batch import DEFAULT_OUT_DIR, batch_forecast, write_batch_outputs
 from .compare import (
     REPORT_PATH,
     compare_all,
     render_comparison,
     write_comparison_report,
 )
-from .data import DATA_PATH, load_sales, time_split, validate_sales
+from .data import CATEGORIES, DATA_PATH, load_sales, time_split, validate_sales
 from .demo import build_demo_forecast, render_demo
 from .evaluate import evaluate_bundle, render_evaluation, summarise
 from .model import MODEL_KINDS, MODEL_PATH, load_bundle, save_bundle, train_all_categories
@@ -86,6 +87,22 @@ def cmd_compare(args) -> int:
     print(render_comparison(results, args.test_days))
     path = write_comparison_report(results, args.test_days, path=args.report)
     print(f"Report written to {path}.")
+    return 0
+
+
+def cmd_batch(args) -> int:
+    bundle = _load_bundle(args.model)
+    if bundle is None:
+        return 2
+    category = None if args.category == "all" else args.category
+    forecast = batch_forecast(
+        bundle, days=args.days, category=category)
+    csv_path, json_path = write_batch_outputs(forecast, args.output_dir)
+    label = category or "all categories"
+    print(f"Forecast for {label}, next {args.days} days: "
+          f"{len(forecast)} rows.")
+    print(f"CSV written to {csv_path}.")
+    print(f"JSON written to {json_path}.")
     return 0
 
 
@@ -167,6 +184,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_compare.add_argument("--report", default=str(REPORT_PATH),
                            help="Where to write the comparison report.")
     p_compare.set_defaults(func=cmd_compare)
+
+    p_batch = sub.add_parser(
+        "batch", help="Forecast and write CSV + JSON results.")
+    p_batch.add_argument("--model", default=MODEL_PATH,
+                         help="Trained model to forecast from.")
+    p_batch.add_argument("--category", choices=["all"] + CATEGORIES,
+                         default="all",
+                         help="One category, or all of them (default: all).")
+    p_batch.add_argument("--days", type=int, default=7,
+                         help="How many days ahead to forecast (default: 7).")
+    p_batch.add_argument("--output-dir", default=str(DEFAULT_OUT_DIR),
+                         help="Folder for forecast.csv and forecast.json.")
+    p_batch.set_defaults(func=cmd_batch)
     return parser
 
 
