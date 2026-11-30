@@ -6,7 +6,8 @@ Commands: train, predict, evaluate, backtest, demo, compare, batch.
 import argparse
 
 from .backtest import BACKTEST_KINDS, render_backtest, walk_forward_backtest
-from .data import DATA_PATH, load_sales, validate_sales
+from .data import DATA_PATH, load_sales, time_split, validate_sales
+from .evaluate import evaluate_bundle, render_evaluation, summarise
 from .model import MODEL_KINDS, MODEL_PATH, load_bundle, save_bundle, train_all_categories
 from .predict import forecast_with_intervals, render_forecast_table
 
@@ -45,6 +46,16 @@ def cmd_backtest(args) -> int:
     weekly, overall = walk_forward_backtest(
         df, args.model, weeks=args.weeks)
     print(render_backtest(weekly, overall, args.model, args.weeks))
+    return 0
+
+
+def cmd_evaluate(args) -> int:
+    df = _load_data(args.data)
+    train, test = time_split(df, test_days=args.test_days)
+    bundle = train_all_categories(train, args.model)
+    results = evaluate_bundle(bundle, train, test)
+    summary = summarise(results)
+    print(render_evaluation(summary, args.model, args.test_days))
     return 0
 
 
@@ -95,6 +106,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_backtest.add_argument("--data", default=str(DATA_PATH),
                             help="Sales CSV to backtest on.")
     p_backtest.set_defaults(func=cmd_backtest)
+
+    p_evaluate = sub.add_parser(
+        "evaluate", help="Score the model on the held-out weeks.")
+    p_evaluate.add_argument("--model", choices=MODEL_KINDS,
+                            default="gradient_boosting",
+                            help="Which model to evaluate "
+                                 "(default: gradient_boosting).")
+    p_evaluate.add_argument("--test-days", type=int, default=56,
+                            help="Held-out days to score on (default: 56).")
+    p_evaluate.add_argument("--data", default=str(DATA_PATH),
+                            help="Sales CSV to evaluate on.")
+    p_evaluate.set_defaults(func=cmd_evaluate)
     return parser
 
 
