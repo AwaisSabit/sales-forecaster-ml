@@ -115,11 +115,50 @@ modelled uplift, not a guarantee.
 ## Project layout
 
 ```
-src/saleforecast/  the package (data, features, baselines, models,
-                   evaluate, backtest, batch, demo, cli)
+src/saleforecast/  the package (data, features, baselines, model,
+                   evaluate, compare, intervals, predict, backtest,
+                   batch, demo, cli)
 data/sales.csv     the generated daily sales history
 scripts/           the dataset generator (every number generated here)
 tests/             the test suite
 reports/           the model comparison report
 models/            trained model files — local only, never committed
 ```
+
+## Release notes — version 1.0.0
+
+First public release. Forecasts next week's sales for Mugazi Kitchen
+from two years of daily sales history (730 days × 6 categories,
+generated for this project).
+
+**What's in it**
+
+- Seven commands: `train`, `predict`, `evaluate`, `backtest`, `demo`,
+  `compare` and `batch`.
+- Lag, rolling and calendar features; naive and seasonal naive
+  baselines; Linear Regression, Random Forest and Gradient Boosting
+  forecasters, one model per category.
+- 7-day forecasts with 80% prediction intervals, per-category
+  forecasts with a combined daily total, a promotion flag with a
+  modelled uplift, and CSV + JSON batch output.
+- Honest evaluation: a time-based split (last 8 weeks held out, never
+  random), a week-by-week protocol, and a 12-week walk-forward
+  backtest.
+
+**Measured results**
+
+- Best model on the held-out 8 weeks: Linear Regression, MAE 8.89
+  units/day (Random Forest 8.91, Gradient Boosting 9.25, seasonal
+  naive 12.72, naive 18.71).
+- Backtest (Gradient Boosting, 12 weeks): average MAE 10.52
+  units/day.
+- Example week (30 Nov – 6 Dec 2026): 2,702 units expected, Friday
+  the busiest day; a promotion week would add about 913 units
+  (+33.8%).
+
+**Known limits**
+
+- The history is synthetic, not real shop data.
+- The 80% intervals under-cover on 7-day recursive forecasts (35.7%
+  of held-out actuals) — they are calibrated on one-day-ahead
+  training errors. See Honest limitations.
