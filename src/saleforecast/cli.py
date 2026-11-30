@@ -44,8 +44,12 @@ def cmd_predict(args) -> int:
     bundle = _load_bundle(args.model)
     if bundle is None:
         return 2
-    forecast = forecast_with_intervals(
-        bundle, days=args.days, totals=True, promotion=args.promotion)
+    try:
+        forecast = forecast_with_intervals(
+            bundle, days=args.days, totals=True, promotion=args.promotion)
+    except ValueError as exc:
+        print(f"Cannot forecast: {exc}")
+        return 2
     print(f"Next {args.days} days — {bundle['kind']} forecaster, "
           f"trained up to {bundle['last_date'].date()}.")
     print(render_forecast_table(forecast))
@@ -113,9 +117,13 @@ def cmd_batch(args) -> int:
     if bundle is None:
         return 2
     category = None if args.category == "all" else args.category
-    forecast = batch_forecast(
-        bundle, days=args.days, category=category,
-        promotion=args.promotion)
+    try:
+        forecast = batch_forecast(
+            bundle, days=args.days, category=category,
+            promotion=args.promotion)
+    except ValueError as exc:
+        print(f"Cannot forecast: {exc}")
+        return 2
     csv_path, json_path = write_batch_outputs(forecast, args.output_dir)
     label = category or "all categories"
     print(f"Forecast for {label}, next {args.days} days: "
