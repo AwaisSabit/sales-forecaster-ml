@@ -28,8 +28,9 @@ def test_demo_forecast_covers_a_week(forecast):
 def test_demo_highlights_are_consistent(forecast):
     forecast, _ = forecast
     highlights = demo_highlights(forecast)
+    categories = forecast[forecast["category"] != "total"]
     assert highlights["total_units"] == pytest.approx(
-        forecast["units"].sum())
+        categories["units"].sum())
     assert highlights["top_category"] in forecast["category"].unique()
     assert highlights["busiest_day"] in forecast["date"].unique()
 

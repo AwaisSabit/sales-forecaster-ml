@@ -69,3 +69,13 @@ def test_demo_total_is_not_double_counted(bundle, capsys):
     text = capsys.readouterr().out
     assert "Expected total:" in text
     assert "Busiest day:" in text
+    # Recompute the demo total from the same model and check the
+    # printed number matches it exactly.
+    from saleforecast.data import load_sales
+    from saleforecast.demo import build_demo_forecast, demo_highlights
+    from saleforecast.model import load_bundle
+
+    saved = load_bundle(path)
+    forecast, _ = build_demo_forecast(load_sales(), saved)
+    expected = demo_highlights(forecast)["total_units"]
+    assert f"Expected total: {expected:.0f} units." in text

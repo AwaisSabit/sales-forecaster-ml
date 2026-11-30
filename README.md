@@ -36,7 +36,63 @@ deals) are turned into features — yesterday's sales, last week's sales,
 7-day and 28-day rolling means, day of the week, month, weekend and
 promotion flags, and a trend. A Gradient Boosting model does the
 forecasting, with Linear Regression and Random Forest compared on the same
-held-out weeks.
+held-out weeks — and on this data the linear model actually scores
+lowest (see Results).
+
+## Results
+
+Measured on the held-out last 8 weeks (56 days), walked week by week —
+each week's forecast uses actuals only, never future values.
+
+| Method | MAE (units/day) | RMSE (units/day) | MAPE (%) |
+| --- | --- | --- | --- |
+| Linear Regression | 8.89 | 12.17 | 11.77 |
+| Random Forest | 8.91 | 12.17 | 11.65 |
+| Gradient Boosting | 9.25 | 12.42 | 12.37 |
+| Seasonal naive | 12.72 | 16.81 | 17.03 |
+| Naive | 18.71 | 23.97 | 27.48 |
+
+Every model beats both baselines, but the tree models do not beat the
+linear model here — the weekly pattern is mostly linear in the lag
+features. The full table lives in `reports/model-comparison.md`.
+
+Per-category scores for the default Gradient Boosting model:
+
+| Category | MAE | RMSE | MAPE (%) |
+| --- | --- | --- | --- |
+| burgers | 10.57 | 13.20 | 13.35 |
+| deals | 3.44 | 4.31 | 10.25 |
+| drinks | 13.03 | 16.66 | 12.79 |
+| fries | 8.33 | 10.48 | 11.41 |
+| pizza | 8.13 | 10.43 | 13.94 |
+| shawarma | 11.99 | 15.40 | 12.47 |
+
+Drinks is the hardest category to predict (MAE 13.03); deals is the
+easiest (MAE 3.44).
+
+Walk-forward backtest (Gradient Boosting, retrained every week over the
+last 12 weeks, one week forecast ahead): average MAE 10.52 units/day,
+RMSE 13.72, MAPE 13.5%.
+
+## Example forecast
+
+`saleforecast predict` for 30 Nov – 6 Dec 2026 (Gradient Boosting,
+trained up to 29 Nov 2026), daily totals with 80% intervals:
+
+| Date | Total units | 80% interval |
+| --- | --- | --- |
+| 2026-11-30 (Mon) | 327 | 295 – 359 |
+| 2026-12-01 (Tue) | 328 | 296 – 360 |
+| 2026-12-02 (Wed) | 335 | 303 – 368 |
+| 2026-12-03 (Thu) | 344 | 312 – 376 |
+| 2026-12-04 (Fri) | 494 | 461 – 526 |
+| 2026-12-05 (Sat) | 437 | 405 – 469 |
+| 2026-12-06 (Sun) | 438 | 405 – 470 |
+
+Expected total: **2,702 units** for the week. Friday is the busiest
+day (494 units) and drinks is the top category (616 units for the
+week). A promotion week would add about **913 units (+33.8%)** — a
+modelled uplift, not a guarantee.
 
 ## Honest limitations
 
@@ -49,6 +105,11 @@ held-out weeks.
 - Only weekly seasonality and promotions are modelled. Real life has
   weather, competitor openings, price changes and holidays this model
   knows nothing about.
+- The 80% prediction intervals are calibrated on one-day-ahead training
+  errors, so they under-cover on a 7-day recursive forecast: on the
+  held-out 8 weeks they contained only 35.7% of actuals (86.1%
+  in-sample, one day ahead). Treat the interval as a rough range, not
+  a calibrated 80% promise.
 - A forecast is a best guess with an interval around it, not a promise.
 
 ## Project layout
@@ -59,6 +120,6 @@ src/saleforecast/  the package (data, features, baselines, models,
 data/sales.csv     the generated daily sales history
 scripts/           the dataset generator (every number generated here)
 tests/             the test suite
-reports/           evaluation and comparison reports
+reports/           the model comparison report
 models/            trained model files — local only, never committed
 ```

@@ -41,7 +41,7 @@ def demo_highlights(forecast: pd.DataFrame) -> dict:
         "busiest_day_units": float(daily.max()),
         "top_category": by_category.idxmax(),
         "top_category_units": float(by_category.max()),
-        "total_units": float(forecast["units"].sum()),
+        "total_units": float(categories["units"].sum()),
     }
 
 
